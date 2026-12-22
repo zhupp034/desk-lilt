@@ -27,6 +27,7 @@ final class AppCoordinator {
             guard let self else { return }
             self.scroll.update(settings.scroll)
             self.keyboard.update(settings.windowSwitcher)
+            self.applyAppearance(settings.appearance)
             self.taps.configure(TapRequirements(settings))
             self.menu.settingsChanged()
         }
@@ -54,12 +55,24 @@ final class AppCoordinator {
         keyboard.start()
         workspace.start()
         taps.configure(TapRequirements(store.settings))
+        applyAppearance(store.settings.appearance)
         menu.settingsChanged()
+    }
+
+    func showSettings() {
+        menu.showSettings()
     }
 
     private func resetInput() {
         scroll.reset()
         keyboard.reset()
+    }
+
+    private func applyAppearance(_ appearance: AppAppearanceSettings) {
+        let policy: NSApplication.ActivationPolicy = appearance.showDockIcon ? .regular : .accessory
+        if NSApp.activationPolicy() != policy {
+            _ = NSApp.setActivationPolicy(policy)
+        }
     }
 
     func stop() {

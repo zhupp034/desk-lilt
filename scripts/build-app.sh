@@ -6,6 +6,9 @@ APP_NAME="DeskLilt"
 DISPLAY_NAME="DeskLilt"
 BUNDLE_ID="io.github.zhupp034.mac-scroll-helper"
 VERSION="0.2.0"
+BUILD_NUMBER="3"
+SIGN_IDENTITY="${DESKELILT_SIGN_IDENTITY:-DeskLilt Local Signing}"
+SIGN_KEYCHAIN="${DESKELILT_SIGN_KEYCHAIN:-$HOME/Library/Keychains/login.keychain-db}"
 BUILD_CONFIG="${1:-release}"
 
 if [[ "$BUILD_CONFIG" != "debug" && "$BUILD_CONFIG" != "release" ]]; then
@@ -34,6 +37,10 @@ mkdir -p "$MACOS_DIR" "$RESOURCES_DIR"
 
 cp "$BIN_PATH" "${MACOS_DIR}/${APP_NAME}"
 chmod +x "${MACOS_DIR}/${APP_NAME}"
+
+if [[ -f "${ROOT_DIR}/Resources/DeskLilt.png" ]]; then
+  cp "${ROOT_DIR}/Resources/DeskLilt.png" "${RESOURCES_DIR}/DeskLiltMenuIcon.png"
+fi
 
 ICON_KEY=""
 if command -v iconutil >/dev/null 2>&1 && [[ -f "${ROOT_DIR}/scripts/generate-icon.swift" ]]; then
@@ -69,7 +76,7 @@ ${ICON_KEY}
   <key>CFBundleShortVersionString</key>
   <string>${VERSION}</string>
   <key>CFBundleVersion</key>
-  <string>2</string>
+  <string>${BUILD_NUMBER}</string>
   <key>LSMinimumSystemVersion</key>
   <string>13.0</string>
   <key>LSUIElement</key>
@@ -80,8 +87,16 @@ ${ICON_KEY}
 </plist>
 EOF
 
-echo "==> Ad-hoc signing ${APP_BUNDLE}..."
-codesign --force --deep --sign - --identifier "$BUNDLE_ID" "$APP_BUNDLE"
-codesign --verify --verbose=2 "$APP_BUNDLE"
+IDENTITIES="$(security find-identity -p codesigning "$SIGN_KEYCHAIN" 2>/dev/null || true)"
+if [[ -n "$SIGN_IDENTITY" && "$IDENTITIES" == *"\"$SIGN_IDENTITY\""* ]]; then
+  echo "==> Signing ${APP_BUNDLE} with ${SIGN_IDENTITY}..."
+  codesign --force --deep --sign "$SIGN_IDENTITY" --keychain "$SIGN_KEYCHAIN" \
+    --identifier "$BUNDLE_ID" "$APP_BUNDLE"
+else
+  echo "Warning: signing identity '${SIGN_IDENTITY}' was not found in ${SIGN_KEYCHAIN}; falling back to ad-hoc signing." >&2
+  echo "         TCC permissions will need reauthorization after each rebuild." >&2
+  codesign --force --deep --sign - --identifier "$BUNDLE_ID" "$APP_BUNDLE"
+fi
+codesign --verify --deep --strict --verbose=2 "$APP_BUNDLE"
 
 echo "==> Done: ${APP_BUNDLE}"

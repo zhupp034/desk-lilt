@@ -95,14 +95,50 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     private func updateStatusIcon() {
         guard let button = statusItem.button else { return }
         let running = taps.status.isScrollActive || taps.status.isKeyboardActive
-        let symbol = running ? "square.stack.3d.up.fill" : "square.stack.3d.up"
-        if let image = NSImage(systemSymbolName: symbol, accessibilityDescription: "DeskLilt") {
-            image.isTemplate = true
+        if let image = menuBarIcon(running: running) {
             button.image = image
+            button.title = ""
         } else {
+            button.image = nil
             button.title = "D"
         }
         button.toolTip = "DeskLilt · \(statusMenuItem.title)"
+    }
+
+    private func menuBarIcon(running: Bool) -> NSImage? {
+        let style = store.settings.appearance.menuBarIconStyle
+        let statusSymbol = running ? "square.stack.3d.up.fill" : "square.stack.3d.up"
+        switch style {
+        case .status:
+            return symbolIcon(statusSymbol)
+        case .brand:
+            return brandIcon() ?? symbolIcon(statusSymbol)
+        case .mouse:
+            return symbolIcon(running ? "computermouse.fill" : "computermouse")
+                ?? symbolIcon(statusSymbol)
+        case .window:
+            return symbolIcon("macwindow.on.rectangle") ?? symbolIcon(statusSymbol)
+        }
+    }
+
+    private func symbolIcon(_ name: String) -> NSImage? {
+        guard let image = NSImage(systemSymbolName: name, accessibilityDescription: "DeskLilt") else { return nil }
+        image.isTemplate = true
+        return image
+    }
+
+    private func brandIcon() -> NSImage? {
+        let source: NSImage?
+        if let url = Bundle.main.url(forResource: "DeskLiltMenuIcon", withExtension: "png") {
+            source = NSImage(contentsOf: url)
+        } else {
+            source = NSImage(named: NSImage.applicationIconName)
+        }
+        guard let source else { return nil }
+        guard let copy = source.copy() as? NSImage else { return source }
+        copy.size = NSSize(width: 18, height: 18)
+        copy.isTemplate = false
+        return copy
     }
 
     private func refreshMenuAndIcon() {
@@ -236,6 +272,10 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         alert.informativeText = error.localizedDescription
         alert.alertStyle = .warning
         alert.runModal()
+    }
+
+    func showSettings() {
+        openSettings()
     }
 
     @objc private func openSettings() {

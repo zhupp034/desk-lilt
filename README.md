@@ -32,7 +32,8 @@ DeskLilt 是一个轻量级原生 macOS 菜单栏工具，用两个相互独立�
 ### 系统集成
 
 - 单实例运行，菜单栏常驻，登录时启动使用 `SMAppService.mainApp`。
-- 设置窗口包含通用、鼠标滚轮、窗口切换、快捷键、排除应用、权限管理、关于七个页面。
+- 设置窗口包含通用、外观与图标、鼠标滚轮、窗口切换、快捷键、排除应用、权限管理、关于八个页面。
+- 菜单栏图标可在运行状态、DeskLilt 品牌、鼠标、窗口样式之间切换；Dock 图标默认关闭，可按需开启。
 - 不引入第三方依赖，应用图标由脚本生成并打包为 `.icns`。
 
 ## 系统要求与权限
@@ -63,7 +64,19 @@ DeskLilt 是一个轻量级原生 macOS 菜单栏工具，用两个相互独立�
 open build/DeskLilt.app
 ```
 
-需要长期使用时再复制到 `/Applications`。脚本使用 ad-hoc 签名，重新编译后系统可能要求重新确认辅助功能或录屏权限。长期开发可使用自签证书替换构建脚本中的 `--sign -`。
+需要长期使用时再复制到 `/Applications`。构建脚本优先使用登录钥匙串中的固定代码签名身份 `DeskLilt Local Signing`，这样代码更新后 designated requirement 仍指向同一证书，辅助功能和录屏权限不需要随每次构建重新授权。可用 `DESKELILT_SIGN_IDENTITY` 和 `DESKELILT_SIGN_KEYCHAIN` 覆盖身份或钥匙串路径。
+
+如果目标机器没有该签名身份，脚本会回退到 ad-hoc 签名并给出警告。ad-hoc 签名以 CDHash 作为 designated requirement，代码变化后需要重新授权。
+
+## 内部预览打包
+
+生成供 Apple Silicon 内部测试的 ZIP 和 SHA-256：
+
+```bash
+./scripts/package-preview.sh
+```
+
+产物位于 `dist/DeskLilt-0.2.0-arm64-preview.zip`。内部预览包使用本机自签证书，未经过 Developer ID 签名或公证，下载后需要在可信设备上移除隔离标记。完整说明见 [docs/INTERNAL_PREVIEW.md](docs/INTERNAL_PREVIEW.md)。
 
 ## 从 Mac Scroll Helper 升级
 

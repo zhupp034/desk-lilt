@@ -15,7 +15,7 @@
 
 ## 稳定性要求
 
-- 保留 Bundle ID `io.github.zhupp034.mac-scroll-helper`，避免无意改变系统权限和偏好设置域。
+- 保留 Bundle ID `io.github.zhupp034.mac-scroll-helper` 和固定签名身份 `DeskLilt Local Signing`，避免无意改变系统权限和偏好设置域；不要把默认发布路径改回 ad-hoc。
 - 配置结构变更必须提供旧 `v1` 到新结构的迁移测试；不要删除旧键或覆盖损坏的当前数据。
 - CGEventTap 回调和异步任务必须考虑权限失效、监听中断、重复触发和过期会话，不能让旧任务重新打开 UI 或执行窗口操作。
 - 窗口身份优先使用 CGWindowID；几何匹配有歧义时宁可跳过，不能猜测并执行关闭、最小化或激活操作。

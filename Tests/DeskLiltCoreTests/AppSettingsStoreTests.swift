@@ -23,6 +23,8 @@ struct AppSettingsStoreTests {
         updated.scroll.durationSeconds = 0.35
         updated.scroll.speedBoost = 1.8
         updated.scroll.excludedBundleIDs = ["com.apple.Terminal", "com.utmapp.UTM"]
+        updated.appearance.showDockIcon = true
+        updated.appearance.menuBarIconStyle = .brand
         store1.settings = updated
 
         let store2 = AppSettingsStore(defaults: defaults)
@@ -72,6 +74,8 @@ struct AppSettingsStoreTests {
         custom.scroll.stepPixels = 88
         custom.scroll.smoothScrolling = false
         custom.scroll.excludedBundleIDs = ["com.example.game"]
+        custom.appearance.showDockIcon = true
+        custom.appearance.menuBarIconStyle = .window
         store.settings = custom
 
         store.resetToDefaults()
@@ -80,6 +84,26 @@ struct AppSettingsStoreTests {
         #expect(store.settings.scroll.stepPixels == ScrollSettings.default.stepPixels)
         #expect(store.settings.scroll.smoothScrolling == ScrollSettings.default.smoothScrolling)
         #expect(store.settings.scroll.excludedBundleIDs == ["com.example.game"])
+        #expect(store.settings.appearance == .default)
+    }
+
+    @Test("Existing v2 settings without appearance fields receive icon defaults")
+    func appearanceDefaultsForExistingV2() throws {
+        let (defaults, suiteName) = makeIsolatedDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        var value = AppSettings.default
+        value.scroll.stepPixels = 73
+        value.windowSwitcher.showMinimized = true
+        let encoded = try JSONEncoder().encode(value)
+        var object = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        object.removeValue(forKey: "appearance")
+        defaults.set(try JSONSerialization.data(withJSONObject: object), forKey: AppSettingsStore.defaultsKey)
+
+        let store = AppSettingsStore(defaults: defaults)
+        #expect(store.settings.scroll.stepPixels == 73)
+        #expect(store.settings.windowSwitcher.showMinimized)
+        #expect(store.settings.appearance == .default)
     }
 
     @Test("Persists window switcher settings and decodes legacy JSON payloads cleanly")

@@ -2,6 +2,7 @@ import SwiftUI
 
 enum SettingsPage: String, CaseIterable {
     case general = "通用"
+    case appearance = "外观与图标"
     case scroll = "鼠标滚轮"
     case switcher = "窗口切换"
     case shortcuts = "快捷键"
@@ -12,6 +13,7 @@ enum SettingsPage: String, CaseIterable {
     var icon: String {
         switch self {
         case .general: "gearshape"
+        case .appearance: "paintbrush"
         case .scroll: "computermouse"
         case .switcher: "macwindow.on.rectangle"
         case .shortcuts: "keyboard"
@@ -79,6 +81,7 @@ struct SettingsView: View {
     private var detail: some View {
         switch selection {
         case .general: GeneralSettingsView(model: model)
+        case .appearance: AppearanceSettingsView(model: model)
         case .scroll: ScrollSettingsView(model: model)
         case .switcher: SwitcherSettingsView(model: model)
         case .shortcuts: ShortcutSettingsView(model: model)
