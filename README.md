@@ -70,13 +70,13 @@ open build/DeskLilt.app
 
 ## 内部预览打包
 
-生成供 Apple Silicon 内部测试的 ZIP 和 SHA-256：
+生成供 Apple Silicon 内部测试的 DMG 和 SHA-256：
 
 ```bash
 ./scripts/package-preview.sh
 ```
 
-产物位于 `dist/DeskLilt-0.2.0-arm64-preview.zip`。内部预览包使用本机自签证书，未经过 Developer ID 签名或公证，下载后需要在可信设备上移除隔离标记。完整说明见 [docs/INTERNAL_PREVIEW.md](docs/INTERNAL_PREVIEW.md)。
+产物位于 `dist/DeskLilt-0.2.0-arm64-preview.dmg`。内部预览包使用本机自签证书，未经过 Developer ID 签名或公证；内部用户拖入 Applications 后，首次启动被系统拦截时可在“系统设置 → 隐私与安全性 → 仍要打开”手动放行，无需终端命令。完整说明见 [docs/INTERNAL_PREVIEW.md](docs/INTERNAL_PREVIEW.md)。
 
 ## 从 Mac Scroll Helper 升级
 
