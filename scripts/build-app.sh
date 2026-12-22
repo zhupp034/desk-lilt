@@ -2,10 +2,10 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-APP_NAME="MacScrollHelper"
-DISPLAY_NAME="Mac Scroll Helper"
+APP_NAME="DeskLilt"
+DISPLAY_NAME="DeskLilt"
 BUNDLE_ID="io.github.zhupp034.mac-scroll-helper"
-VERSION="0.1.0"
+VERSION="0.2.0"
 BUILD_CONFIG="${1:-release}"
 
 if [[ "$BUILD_CONFIG" != "debug" && "$BUILD_CONFIG" != "release" ]]; then
@@ -35,6 +35,17 @@ mkdir -p "$MACOS_DIR" "$RESOURCES_DIR"
 cp "$BIN_PATH" "${MACOS_DIR}/${APP_NAME}"
 chmod +x "${MACOS_DIR}/${APP_NAME}"
 
+ICON_KEY=""
+if command -v iconutil >/dev/null 2>&1 && [[ -f "${ROOT_DIR}/scripts/generate-icon.swift" ]]; then
+  echo "==> Generating AppIcon.icns..."
+  TMP_ICON_DIR="$(mktemp -d)"
+  trap 'rm -rf "$TMP_ICON_DIR"' EXIT
+  ICONSET_DIR="${TMP_ICON_DIR}/AppIcon.iconset"
+  swift "${ROOT_DIR}/scripts/generate-icon.swift" "$ICONSET_DIR"
+  iconutil -c icns "$ICONSET_DIR" -o "${RESOURCES_DIR}/AppIcon.icns"
+  ICON_KEY=$'  <key>CFBundleIconFile</key>\n  <string>AppIcon</string>'
+fi
+
 cat > "${CONTENTS_DIR}/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -46,6 +57,7 @@ cat > "${CONTENTS_DIR}/Info.plist" <<EOF
   <string>${DISPLAY_NAME}</string>
   <key>CFBundleExecutable</key>
   <string>${APP_NAME}</string>
+${ICON_KEY}
   <key>CFBundleIdentifier</key>
   <string>${BUNDLE_ID}</string>
   <key>CFBundleInfoDictionaryVersion</key>
@@ -57,7 +69,7 @@ cat > "${CONTENTS_DIR}/Info.plist" <<EOF
   <key>CFBundleShortVersionString</key>
   <string>${VERSION}</string>
   <key>CFBundleVersion</key>
-  <string>1</string>
+  <string>2</string>
   <key>LSMinimumSystemVersion</key>
   <string>13.0</string>
   <key>LSUIElement</key>

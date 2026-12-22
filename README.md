@@ -1,74 +1,107 @@
-# mac-scroll-helper
+# DeskLilt
 
-轻量级原生 macOS 菜单栏工具（Swift + AppKit + CoreGraphics），只做两件事：
+<img src="Resources/DeskLilt.png" width="112" alt="DeskLilt 图标">
 
-- 独立反转**传统鼠标滚轮**方向（不影响触控板 / Magic Mouse 自然滚动）
-- 给离散滚轮加上**帧率无关的平滑滚动缓动**（按需驱动 120Hz 定时器，空闲时自动挂起、CPU 接近 0%）
+DeskLilt 是一个轻量级原生 macOS 菜单栏工具，用两个相互独立的功能增强日常桌面操作：
 
-## 功能（MVP `v0.1.0`）
+- 为传统鼠标滚轮提供反转、平滑滚动和分应用排除。
+- 提供窗口级切换面板，支持窗口缩略图、跨桌面切换和窗口管理操作。
 
-- 区分传统离散滚轮与触控板连续/惯性滚动，保留触控板原生体验
-- 通过 `eventSourceUserData` 标记合成事件，避免事件回环死循环
-- 监听 `.tapDisabledByTimeout` / `.tapDisabledByUserInput`，自动恢复 `CGEventTap`
-- 垂直 / 水平方向独立反转开关
-- 平滑滚动开关与三项参数调节：步长（`stepPixels`）、平滑持续时间（`durationSeconds`）、连续加速倍率（`speedBoost`）
-- 遇到 `Cmd` / `Control` 组合键滚轮时自动放行，避免影响缩放等快捷键
-- 基于 `SMAppService.mainApp` 的登录启动开关（macOS 13+）
-- 纯 AppKit 菜单栏 + 简洁设置窗口，无 Dock 图标、无第三方依赖
+当前版本为 **v0.2.0**。项目已经从单一滚轮助手调整为按功能划分的 Swift Package，设置界面和图标也已完成品牌迁移。
 
-## 运行要求
+## 功能
 
-- macOS 13.0+
-- Swift 6.0+（仅 Command Line Tools 即可构建，无需完整 Xcode）
-- **系统权限**：需要授权全局事件拦截权限
-  - macOS 13–26：`系统设置 → 隐私与安全性 → 辅助功能`
-  - macOS 27+：`系统设置 → 隐私与安全性 → 系统与 App 保护覆盖`
+### 鼠标滚轮
 
-> 注意：不要与 Mos、Scroll Reverser、Mac Mouse Fix、LinearMouse 等同类工具同时开启滚轮反转，否则方向会互相抵消或重复平滑。
+- 独立开启垂直或水平反转，不改变触控板与 Magic Mouse 的连续、惯性滚动。
+- 为离散滚轮提供帧率无关的平滑缓动，可调整步长、持续时间与连续加速。
+- `Shift` + 垂直滚轮映射为横向滚动，`Command` / `Control` 组合滚轮保持原生缩放行为。
+- 使用合成事件标记避免回环，并在监听超时或休眠唤醒后重新检查权限。
+- 可按应用排除，排除范围仅在滚轮模块生效。
 
-## 开发与构建
+### 窗口切换
 
-运行单元测试（已适配仅安装 Command Line Tools 的环境）：
+- 默认 `Command + Tab`，可改为 `Option + Tab`；`Shift` 反向切换。
+- 使用相同修饰键加反引号切换当前应用的窗口。
+- 默认展示当前桌面的可见窗口和系统可识别的跨桌面全屏窗口，按当前桌面顺序和最近使用时间排序。
+- 窗口缩略图需要 macOS 14 或更高版本以及录屏权限；未授权或运行 macOS 13 时显示应用图标。
+- 缩略图优先加载选中和可见卡片，预热与面板捕获合计最多并发 3 个请求。
+- 支持方向键、数字键 `1–9`、鼠标悬停和点击、`Esc`、`W`、`M`、`H`、`Q`。
+- 快速松键直接切换，按住修饰键时显示 HUD；等待后台窗口扫描时不执行关闭、退出、隐藏或最小化指令。
+
+### 系统集成
+
+- 单实例运行，菜单栏常驻，登录时启动使用 `SMAppService.mainApp`。
+- 设置窗口包含通用、鼠标滚轮、窗口切换、快捷键、排除应用、权限管理、关于七个页面。
+- 不引入第三方依赖，应用图标由脚本生成并打包为 `.icns`。
+
+## 系统要求与权限
+
+- macOS 13.0 或更高版本。
+- Swift 6.0 或更新版本；只安装 Command Line Tools 也可构建。
+- 全局事件监听需要辅助功能权限。macOS 13–26 在“系统设置 → 隐私与安全性 → 辅助功能”授权；macOS 27+ 使用“系统与 App 保护覆盖”。
+- 窗口缩略图需要 macOS 14+ 的屏幕录制权限；不授权不影响窗口切换，只显示应用图标。
+- 不要与 Mos、Scroll Reverser、Mac Mouse Fix、LinearMouse 等工具同时开启滚轮反转，否则方向可能抵消。
+
+## 构建与测试
+
+运行测试：
 
 ```bash
-chmod +x scripts/test.sh
 ./scripts/test.sh
 ```
 
-*(若已安装完整 Xcode，也可直接运行 `swift test`。)*
-
-构建 `.app`（默认 `release`）：
+构建并签名 `.app`（默认 release）：
 
 ```bash
-chmod +x scripts/build-app.sh
 ./scripts/build-app.sh release
 ```
 
-启动打包后的应用：
+生成的应用位于 `build/DeskLilt.app`。可以通过以下命令启动：
 
 ```bash
-open build/MacScrollHelper.app
+open build/DeskLilt.app
 ```
 
-可选：复制到 `/Applications` 长期使用：
+需要长期使用时再复制到 `/Applications`。脚本使用 ad-hoc 签名，重新编译后系统可能要求重新确认辅助功能或录屏权限。长期开发可使用自签证书替换构建脚本中的 `--sign -`。
 
-```bash
-cp -R build/MacScrollHelper.app /Applications/
-open /Applications/MacScrollHelper.app
-```
+## 从 Mac Scroll Helper 升级
 
-## 关于本地签名
+- 应用显示名和产物改为 `DeskLilt`，仓库改为 `desk-lilt`。
+- 保留原 Bundle ID `io.github.zhupp034.mac-scroll-helper`，避免仅因改名丢失系统权限身份。
+- 保留旧配置键并将 `v1` 扁平配置迁移到新的分模块 `v2` 配置；原 `v1` 数据不删除，可用于回退。
+- 退出旧应用后替换 `.app` 并重新打开。首次启动会检查旧配置；如果系统仍显示旧名称，可手动移除旧菜单栏项目或重启登录项。登录启动状态如未继承，请在“通用”中重新授权。
 
-`scripts/build-app.sh` 默认使用 ad-hoc 签名（`codesign --sign -`）。每次重新编译后如果 macOS 判定签名哈希发生变化，可能需要重新勾选一次权限。若长期开发调试，建议在钥匙串创建自签代码签名证书替换脚本中的 `--sign -`。
+## 架构
 
-## 目录结构
+模块依赖方向如下，应用入口负责组装，滚轮和窗口切换模块互不依赖：
 
 ```text
-├── Package.swift
-├── scripts/build-app.sh
-├── Sources/
-│   ├── MacScrollHelperCore/      # 纯逻辑：配置、事件分类与平滑滚动算法
-│   └── MacScrollHelperApp/       # AppKit 菜单栏界面、CGEventTap 控制器与登录项
-└── Tests/
-    └── MacScrollHelperCoreTests/ # 核心逻辑单元测试
+DeskLiltApp
+├── DeskLiltCore
+├── DeskLiltSystem
+├── Scroll ──────> DeskLiltCore / DeskLiltSystem
+└── WindowSwitcher ─> DeskLiltCore / DeskLiltSystem
 ```
+
+```text
+Sources/
+├── DeskLiltCore/      配置模型、持久化迁移、应用身份
+├── DeskLiltSystem/    事件监听、权限、工作区通知、登录项
+├── Scroll/            事件处理、分类器、平滑滚动算法
+├── WindowSwitcher/    窗口发现、排序状态机、缩略图、HUD、窗口操作
+└── DeskLiltApp/       应用入口、协调器、菜单栏和 SwiftUI 设置
+Tests/
+├── DeskLiltCoreTests/
+├── DeskLiltSystemTests/
+├── ScrollTests/
+└── WindowSwitcherTests/
+```
+
+更详细的设计与约束见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
+
+## 已知限制
+
+- 窗口缩略图在 macOS 13 上不可用，按设计降级为图标卡片。
+- 跨桌面精确激活依赖系统事件和私有 SkyLight 接口；系统升级后可能退化到 AppKit 激活。
+- 多窗口、全屏、多桌面切换和真实权限恢复需要真机交互验证，自动化测试主要覆盖纯逻辑与模拟输入。

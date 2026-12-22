@@ -3,38 +3,24 @@
 import PackageDescription
 
 let package = Package(
-    name: "mac-scroll-helper",
-    platforms: [
-        .macOS(.v13),
-    ],
+    name: "desk-lilt",
+    platforms: [.macOS(.v13)],
     products: [
-        .library(
-            name: "MacScrollHelperCore",
-            targets: ["MacScrollHelperCore"]
-        ),
-        .executable(
-            name: "MacScrollHelper",
-            targets: ["MacScrollHelperApp"]
-        ),
+        .library(name: "DeskLiltCore", targets: ["DeskLiltCore"]),
+        .executable(name: "DeskLilt", targets: ["DeskLiltApp"]),
     ],
     targets: [
-        .target(
-            name: "MacScrollHelperCore"
-        ),
+        .target(name: "DeskLiltCore"),
+        .target(name: "DeskLiltSystem", dependencies: ["DeskLiltCore"]),
+        .target(name: "Scroll", dependencies: ["DeskLiltCore", "DeskLiltSystem"]),
+        .target(name: "WindowSwitcher", dependencies: ["DeskLiltCore", "DeskLiltSystem"]),
         .executableTarget(
-            name: "MacScrollHelperApp",
-            dependencies: ["MacScrollHelperCore"],
-            linkerSettings: [
-                .linkedFramework("AppKit"),
-                .linkedFramework("CoreGraphics"),
-                .linkedFramework("ApplicationServices"),
-                .linkedFramework("QuartzCore"),
-                .linkedFramework("ServiceManagement"),
-            ]
+            name: "DeskLiltApp",
+            dependencies: ["DeskLiltCore", "DeskLiltSystem", "Scroll", "WindowSwitcher"]
         ),
-        .testTarget(
-            name: "MacScrollHelperCoreTests",
-            dependencies: ["MacScrollHelperCore"]
-        ),
+        .testTarget(name: "DeskLiltCoreTests", dependencies: ["DeskLiltCore"]),
+        .testTarget(name: "DeskLiltSystemTests", dependencies: ["DeskLiltSystem", "DeskLiltCore"]),
+        .testTarget(name: "ScrollTests", dependencies: ["Scroll", "DeskLiltCore"]),
+        .testTarget(name: "WindowSwitcherTests", dependencies: ["WindowSwitcher", "DeskLiltCore"]),
     ]
 )
